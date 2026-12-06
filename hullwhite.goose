@@ -84,12 +84,13 @@ fn bermudan_at(moneyness: f64, revert_in: f64, vol_in: f64) -> f64, bool {
     if !fok || !uok || nf < 2 || nu < 2 { return 0.0, false; }
     let n_fixed = nf as i64;
     let n_float = nu as i64;
+    assert(n_float <= float_buf.len);
+    assert(n_fixed <= fixed_buf.len);
 
     let curve = 0.04875825;
     var float_npv = 0.0;
     var annuity = 0.0;
-    var i: i64 = 0;
-    while i < n_float - 1 {
+    for i in 0 .. (n_float - 1) {
         let rs, rso = date::from_serial(float_buf[i]);
         let re, reo = date::from_serial(float_buf[i + 1]);
         if !rso || !reo { return 0.0, false; }
@@ -99,10 +100,8 @@ fn bermudan_at(moneyness: f64, revert_in: f64, vol_in: f64) -> f64, bool {
         if !span_ok || !trok || !teok || span == 0.0 { return 0.0, false; }
         let fwd = (exp(-curve * tr) / exp(-curve * te) - 1.0) / span;
         float_npv += 1000.0 * span * fwd * exp(-curve * te);
-        i += 1;
     }
-    i = 0;
-    while i < n_fixed - 1 {
+    for i in 0 .. (n_fixed - 1) {
         let rs, rso = date::from_serial(fixed_buf[i]);
         let re, reo = date::from_serial(fixed_buf[i + 1]);
         if !rso || !reo { return 0.0, false; }
@@ -112,31 +111,26 @@ fn bermudan_at(moneyness: f64, revert_in: f64, vol_in: f64) -> f64, bool {
         let tp, tpok = yf365(settle, pay);
         if !tpok { return 0.0, false; }
         annuity += 1000.0 * tau * exp(-curve * tp);
-        i += 1;
     }
     if annuity == 0.0 { return 0.0, false; }
     let strike = float_npv / annuity * moneyness;
 
     var snapped: i32[24] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     var post: i64[24] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    i = 0;
-    while i < n_float {
+    assert(n_float <= snapped.len);
+    assert(n_float <= post.len);
+    for i in n_float {
         snapped[i] = float_buf[i];
-        i += 1;
     }
-    var e: i64 = 0;
-    while e < n_fixed - 1 {
+    for e in 0 .. (n_fixed - 1) {
         let exercise = fixed_buf[e];
-        var j: i64 = 0;
-        while j < n_float - 1 {
+        for j in 0 .. (n_float - 1) {
             let day = snapped[j];
             if day != exercise && day >= exercise - 7 && day <= exercise + 7 {
                 snapped[j] = exercise;
                 if day >= exercise - 7 && day <= exercise { post[j] = 1; }
             }
-            j += 1;
         }
-        e += 1;
     }
 
     var fr: f64[>..] = [];
@@ -146,8 +140,7 @@ fn bermudan_at(moneyness: f64, revert_in: f64, vol_in: f64) -> f64, bool {
     var up: f64[>..] = [];
     var upost: i64[>..] = [];
     var ex: f64[>..] = [];
-    i = 0;
-    while i < n_fixed - 1 {
+    for i in 0 .. (n_fixed - 1) {
         let rs, rso = date::from_serial(fixed_buf[i]);
         let re, reo = date::from_serial(fixed_buf[i + 1]);
         if !rso || !reo { return 0.0, false; }
@@ -159,10 +152,8 @@ fn bermudan_at(moneyness: f64, revert_in: f64, vol_in: f64) -> f64, bool {
         fp.push(tp);
         fa.push(1000.0 * strike * tau);
         ex.push(tr);
-        i += 1;
     }
-    i = 0;
-    while i < n_float - 1 {
+    for i in 0 .. (n_float - 1) {
         let rs, rso = date::from_serial(snapped[i]);
         let re, reo = date::from_serial(snapped[i + 1]);
         if !rso || !reo { return 0.0, false; }
@@ -172,11 +163,10 @@ fn bermudan_at(moneyness: f64, revert_in: f64, vol_in: f64) -> f64, bool {
         ur.push(tr);
         up.push(tp);
         upost.push(post[i]);
-        i += 1;
     }
 
     var mand: f64[>..] = [];
-    i = 0;
+    var i: i64 = 0;
     while i < fr.len {
         if fr[i] >= 0.0 { mand.push(fr[i]); }
         if fp[i] >= 0.0 { mand.push(fp[i]); }

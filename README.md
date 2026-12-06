@@ -6,7 +6,7 @@
 
 <p align="center">
   Dates, day counts, calendars, and prices for <a href="https://github.com/aardappel/goose">Goose</a><br>
-  <strong>0.1.0</strong> · <a href="LICENSE">QuantLib license</a>
+  <strong>0.1.1</strong> · <a href="LICENSE">QuantLib license</a>
 </p>
 
 A Goose port of [QuantLib](https://github.com/lballabio/QuantLib) 1.45-dev, commit `4b575ac561e0ddbc2c39f4621be13d890e9a9bae`. `Real` is `f64`. A date is QuantLib's Excel serial. The caller owns quotes, curves, and the evaluation date. There is no `shared_ptr`, `Handle`, or `Observer`.

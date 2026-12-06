@@ -16,11 +16,9 @@ const AMERICAN: i32 = 1;
 const BERMUDAN: i32 = 2;
 
 fn crossed(stops: f64[:], now: f64, prev: f64, maturity: f64) -> bool {
-    var k: i64 = 0;
-    while k < stops.len {
+    for k in stops.len {
         let when = stops[k];
         if when < maturity && now <= when && when < prev { return true; }
-        k += 1;
     }
     return false;
 }
@@ -69,8 +67,7 @@ fn npv(option: i32, spot: f64, strike: f64, r: f64, q: f64, vol: f64, t: f64, ti
     var inv: f64[>..] = [];
     var s_lo = 0.0;
     var s_hi = 0.0;
-    var i: i64 = 0;
-    while i < n {
+    for i in n {
         let level = exp(x_min + i * dx);
         var payoff = (level - strike) * option;
         if payoff < 0.0 { payoff = 0.0; }
@@ -78,26 +75,21 @@ fn npv(option: i32, spot: f64, strike: f64, r: f64, q: f64, vol: f64, t: f64, ti
         s_hi = level;
         value.push(payoff);
         intr.push(payoff);
-        i += 1;
     }
-    i = 0;
-    while i < m {
+    for i in m {
         work.push(0.0);
         cprime.push(0.0);
         inv.push(0.0);
-        i += 1;
     }
 
     inv[0] = 1.0 / b;
     cprime[0] = c * inv[0];
     if m > 1 {
-        i = 1;
-        while i < m - 1 {
+        for i in 1 .. (m - 1) {
             let denom = b - a * cprime[i - 1];
             if denom == 0.0 { return 0.0, false; }
             inv[i] = 1.0 / denom;
             cprime[i] = c * inv[i];
-            i += 1;
         }
         let last = b - a * cprime[m - 2];
         if last == 0.0 { return 0.0, false; }
@@ -117,41 +109,33 @@ fn npv(option: i32, spot: f64, strike: f64, r: f64, q: f64, vol: f64, t: f64, ti
         var v_hi = (s_hi * df_q - strike * df_r) * option;
         if v_hi < 0.0 { v_hi = 0.0; }
 
-        i = 1;
-        while i < n - 1 {
+        for i in 1 .. (n - 1) {
             work[i - 1] = ar * value[i - 1] + br * value[i] + cr * value[i + 1];
-            i += 1;
         }
         work[0] = work[0] - a * v_lo;
         work[m - 1] = work[m - 1] - c * v_hi;
 
         work[0] = work[0] * inv[0];
-        i = 1;
-        while i < m {
+        for i in 1 .. m {
             work[i] = (work[i] - a * work[i - 1]) * inv[i];
-            i += 1;
         }
-        i = m - 2;
-        while i >= 0 {
-            work[i] = work[i] - cprime[i] * work[i + 1];
+        var i = m - 1;
+        while i > 0 {
             i -= 1;
+            work[i] = work[i] - cprime[i] * work[i + 1];
         }
 
         value[0] = v_lo;
         value[n - 1] = v_hi;
-        i = 0;
-        while i < m {
+        for i in m {
             value[i + 1] = work[i];
-            i += 1;
         }
 
         var exercise = style == AMERICAN;
         if style == BERMUDAN && crossed(stops, now, prev, t) { exercise = true; }
         if exercise {
-            i = 0;
-            while i < n {
+            for i in n {
                 if intr[i] > value[i] { value[i] = intr[i]; }
-                i += 1;
             }
         }
         step += 1;
@@ -164,6 +148,8 @@ fn npv(option: i32, spot: f64, strike: f64, r: f64, q: f64, vol: f64, t: f64, ti
     var idx = pos as i64;
     if idx < 0 { idx = 0; }
     if idx > n - 2 { idx = n - 2; }
+    assert(idx >= 0);
+    assert(idx + 1 < value.len);
     let w = pos - idx;
     return value[idx] * (1.0 - w) + value[idx + 1] * w, true;
 }

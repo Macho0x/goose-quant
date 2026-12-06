@@ -360,8 +360,16 @@ fn price_deal(moneyness: f64, day: i32, month: i32, year: i32, speed_x: f64, vol
     var post_mark: i64 = -1;
     let rho_abs = abs(rho);
 
-    fn x_nodes(at: i64) -> i64 { return x_origin[at + 1] - x_origin[at]; }
-    fn y_nodes(at: i64) -> i64 { return y_origin[at + 1] - y_origin[at]; }
+    fn x_nodes(at: i64) -> i64 {
+        assert(at >= 0);
+        assert(at + 1 < x_origin.len);
+        return x_origin[at + 1] - x_origin[at];
+    }
+    fn y_nodes(at: i64) -> i64 {
+        assert(at >= 0);
+        assert(at + 1 < y_origin.len);
+        return y_origin[at + 1] - y_origin[at];
+    }
     fn size2(at: i64) -> i64 { return x_nodes(at) * y_nodes(at); }
 
     fn locate(t: f64) -> i64 {
